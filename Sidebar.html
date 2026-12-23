@@ -1,12 +1,10 @@
-<!-- 
-* Version Tracking
-* Project Name: Door Report Full
-* Project Version: 5.0
-* Filename: Sidebar.html
-* File Version: 1.03
+<!--
+Project Name: Door Report Full
+Project Version: 5.0
+Filename: Sidebar.html
+File Version: 1.04
+Chat link: N/A
 -->
-
-
 <!DOCTYPE html>
 <html>
   <head>
@@ -121,15 +119,13 @@
       <div id="MainActions" class="tabcontent">
         <button class="action-button" onclick="google.script.run.FullProcess()">Run Full Report</button>
         <button class="action-button" onclick="google.script.run.ReSortPrint()">ReSort Printsheet</button>
-        <button class="action-button green-button" onclick="google.script.run.goToReportPrepSheet()">Go to Report Prep</button>
-        <button class="action-button" onclick="google.script.run.Stage3()">Re-Run Print Sheet</button>
-        <button class="action-button nav" onclick="google.script.run.goToAutoReport()">AutoReport</button>
-        <button class="action-button nav" onclick="google.script.run.goToAutoReportWithNotes()">AutoReport w/Notes</button>
+        
+        <button class="action-button green-button" onclick="google.script.run.Stage3()">Re-Run Print Sheet</button>
         <button class="action-button" onclick="google.script.run.ResortStage2()">Resort Report Prep Sheet</button>
       </div>
 
       <div id="ManualSteps" class="tabcontent">
-        <button class="action-button" onclick="google.script.run.ImportStandard()">Import Standard (7 days)</button>
+        <button class="action-button" onclick="google.script.run.ImportStandard()">Import Standard (10 days)</button>
         <button class="action-button" onclick="google.script.run.ImportAlt()">Import Alt (14 days)</button>
         <button class="action-button" onclick="google.script.run.showImportDialog()">Import Box</button>
         <button class="action-button" onclick="google.script.run.ReImport()">Import & Proccess</button>
@@ -153,7 +149,7 @@
 
     <div id="manualInstructions" class="instructions">
        <p>To include events without doors use "Report Prep" to select additional events.</p>
-       <p>To do more than a week use "Import Alt"<br>
+       <p>To do more than 10 days use "Import Alt"<br>
           Then use the "Report Prep" to select additional days.</p>
     </div>
     
@@ -195,3 +191,4 @@
     </script>
   </body>
 </html>
+<!-- EOF: Sidebar.html -->
