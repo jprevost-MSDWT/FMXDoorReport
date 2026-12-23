@@ -1,8 +1,11 @@
 // Project Name: Door Report Full
 // Project Version: 5.0
 // Filename: Door Report ALL.gs
-// File Version: 5.08
+// File Version: 5.08a
 // Description: A combined file of all .gs scripts for easy testing.
+
+
+//Manual Changes: 5.09 -changed report pull to 10 days
 
 // =======================================================================================
 // --- BEGIN Inserted Code from Stage0 - Launcher.gs ---
@@ -18,7 +21,7 @@ const CONFIG = {
     data: "Data"
   },
   reportRanges: {
-    standard: 7,
+    standard: 10,
     alt: 14,
     altSelected: 7 // Used for the "next 7 days" selection feature
   },
@@ -1008,6 +1011,9 @@ function calculateTargetDate() {
   var dayOfWeek = today.getDay();
   var targetDate = new Date(today);
 
+  targetDate.setDate(today.getDate() + 7)  // Just does 7 days now.
+
+/*
   if (dayOfWeek === 5) { // Friday
     targetDate.setDate(today.getDate() + 4); // Next Tuesday
   } else { // Any other day
@@ -1015,7 +1021,9 @@ function calculateTargetDate() {
     if (daysUntilFriday === 0) daysUntilFriday = 7;
     targetDate.setDate(today.getDate() + daysUntilFriday);
   }
-  
+  */ 
+
+
   Logger.log('Calculated Target Date: ' + targetDate);
   return targetDate;
 }
@@ -1352,5 +1360,3 @@ function trimSheet(sheetName) {
 // =======================================================================================
 // --- END Inserted Code from Stage3.gs ---
 // =======================================================================================
-
-
