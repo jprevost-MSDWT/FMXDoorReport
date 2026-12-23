@@ -1,11 +1,15 @@
-// Project Name: Door Report Full
-// Project Version: 5.0
-// Filename: Door Report ALL.gs
-// File Version: 5.08a
+/*
+Project Name: Door Report Full
+Project Version: 5.0
+Filename: Code.gs
+File Version: 5.10
+Chat link: N/A
+*/
 // Description: A combined file of all .gs scripts for easy testing.
 
 
 //Manual Changes: 5.09 -changed report pull to 10 days
+//5.10 -fixed year rollover (event dates keep their year), updated 10 day menu label
 
 // =======================================================================================
 // --- BEGIN Inserted Code from Stage0 - Launcher.gs ---
@@ -78,7 +82,7 @@ function Menu() {
     .addItem('Reopen Sidebar Menu', 'SideMenu')
     .addSeparator()
     .addSubMenu(SpreadsheetApp.getUi().createMenu('Manual Steps')
-      .addItem('Import Standard (7 days)', 'ImportStandard')
+      .addItem('Import Standard (10 days)', 'ImportStandard')
       .addItem('Import Alt (14 days)', 'ImportAlt')
       .addItem('Import Box', 'showImportDialog')
       .addItem('Import & Proccess', 'ReImport')
@@ -449,13 +453,13 @@ function FMX_Doors_AutoImport_V8() {
       var dateObject = new Date(eventTimeString);
 
       if (!isNaN(dateObject.getTime())) {
-        formattedEventDate = Utilities.formatDate(dateObject, timeZone, "MM/dd");
+        formattedEventDate = Utilities.formatDate(dateObject, timeZone, "MM/dd/yyyy");
         extractedEventTime = Utilities.formatDate(dateObject, timeZone, "h:mm a").toLowerCase();
       } else if (typeof eventTimeString === 'string') {
         var datePart = eventTimeString.split(',').slice(0, 3).join(',');
         var fallbackDateObject = new Date(datePart);
         if (!isNaN(fallbackDateObject.getTime())) {
-          formattedEventDate = Utilities.formatDate(fallbackDateObject, timeZone, "MM/dd");
+          formattedEventDate = Utilities.formatDate(fallbackDateObject, timeZone, "MM/dd/yyyy");
         } else {
           formattedEventDate = eventTimeString;
         }
@@ -566,6 +570,8 @@ function FMX_Doors_AutoImport_V8() {
   if (outputData.length > 1) {
     outputSheet.clear();
     outputSheet.getRange(1, 1, outputData.length, outputData[0].length).setValues(outputData);
+    // Dates are stored with the year but still display as month/day
+    outputSheet.getRange(2, 1, outputData.length - 1, 1).setNumberFormat('mm/dd');
     var oldFilter = outputSheet.getFilter();
     if (oldFilter) {
       oldFilter.remove();
@@ -1360,3 +1366,4 @@ function trimSheet(sheetName) {
 // =======================================================================================
 // --- END Inserted Code from Stage3.gs ---
 // =======================================================================================
+// EOF: Code.gs
