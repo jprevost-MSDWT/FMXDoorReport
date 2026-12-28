@@ -2,7 +2,7 @@
 Project Name: Door Report Full
 Project Version: 5.0
 Filename: Code.gs
-File Version: 5.10
+File Version: 5.11
 Chat link: N/A
 */
 // Description: A combined file of all .gs scripts for easy testing.
@@ -10,6 +10,7 @@ Chat link: N/A
 
 //Manual Changes: 5.09 -changed report pull to 10 days
 //5.10 -fixed year rollover (event dates keep their year), updated 10 day menu label
+//5.11 -stops on missing columns, day counts all come from CONFIG, sidebar run status
 
 // =======================================================================================
 // --- BEGIN Inserted Code from Stage0 - Launcher.gs ---
@@ -27,8 +28,11 @@ const CONFIG = {
   reportRanges: {
     standard: 10,
     alt: 14,
-    altSelected: 7 // Used for the "next 7 days" selection feature
+    altSelected: 7, // Used for the "next 7 days" selection feature
+    preselect: 7 // Days pre-checked on Report Prep
   },
+  // Keys in columnNames that may be absent from the FMX export
+  optionalColumns: ["doorNotes"],
   columnNames: {
     eventTime: ["Event time", "Starts"],
     name: ["Name"],
@@ -82,14 +86,14 @@ function Menu() {
     .addItem('Reopen Sidebar Menu', 'SideMenu')
     .addSeparator()
     .addSubMenu(SpreadsheetApp.getUi().createMenu('Manual Steps')
-      .addItem('Import Standard (10 days)', 'ImportStandard')
-      .addItem('Import Alt (14 days)', 'ImportAlt')
+      .addItem(`Import Standard (${CONFIG.reportRanges.standard} days)`, 'ImportStandard')
+      .addItem(`Import Alt (${CONFIG.reportRanges.alt} days)`, 'ImportAlt')
       .addItem('Import Box', 'showImportDialog')
       .addItem('Import & Proccess', 'ReImport')
       .addItem('Run Stage 1', 'Stage1')
       .addItem('Run Stage 2', 'Stage2')
       .addItem('Run Stage 3', 'Stage3')
-      .addItem('Select Next 7 Days', 'altSelectedDays')) // Updated Menu Item Text
+      .addItem(`Select Next ${CONFIG.reportRanges.altSelected} Days`, 'altSelectedDays')) // Updated Menu Item Text
     .addSeparator()
     .addSubMenu(SpreadsheetApp.getUi().createMenu('Testing')
       .addItem('Testing1', 'Testing1')
@@ -101,7 +105,9 @@ function Menu() {
 // Sidebar menu features
 
 function SideMenu() {
-  var html = HtmlService.createHtmlOutputFromFile('Sidebar')
+  var template = HtmlService.createTemplateFromFile('Sidebar');
+  template.ranges = CONFIG.reportRanges;
+  var html = template.evaluate()
       .setTitle('Report Actions');
   SpreadsheetApp.getUi().showSidebar(html);
 }
@@ -176,6 +182,7 @@ function ReProcess(){
     } catch (uiError) {
       throw e;
     }
+    return false; // Tells the sidebar the run did not finish
   }
 }
 
@@ -393,6 +400,9 @@ function FMX_Doors_AutoImport_V8() {
   var inputData = inputSheet.getDataRange().getValues();
   var inputHeaders = inputData[0];
 
+  // Stop before anything is written if the export is missing a column
+  checkRequiredColumns(inputHeaders);
+
   var outputData = [
     [
       'Event Date', 'Event Time', 'Building', 'Areas', 'Name', 'ID', 'Status', 'Door Times',
@@ -586,6 +596,31 @@ function FMX_Doors_AutoImport_V8() {
   }
 }
 
+/**
+ * Throws if any required column from CONFIG.columnNames is missing.
+ * Keys starting with "doorSet" list columns that are all required.
+ * Other keys list alternate names, where any one is enough.
+ * @param {string[]} headers Header row of the Import sheet.
+ * @return {void}
+ */
+function checkRequiredColumns(headers) {
+  const missing = [];
+  Object.keys(CONFIG.columnNames).forEach(key => {
+    if (CONFIG.optionalColumns.includes(key)) return;
+    const names = CONFIG.columnNames[key];
+    if (key.startsWith('doorSet')) {
+      names.filter(name => !headers.includes(name)).forEach(name => missing.push('"' + name + '"'));
+    } else if (!names.some(name => headers.includes(name))) {
+      missing.push(names.map(name => '"' + name + '"').join(' or '));
+    }
+  });
+
+  if (missing.length > 0) {
+    throw new Error('The report was not updated. The "' + CONFIG.sheets.import + '" sheet is missing these columns:\n\n' +
+      missing.join('\n') + '\n\nCheck that you imported the right file, or update the column names in CONFIG.');
+  }
+}
+
 function getColumnIndex(headers, configKey) {
   const names = CONFIG.columnNames[configKey];
   if (!names) {
@@ -703,7 +738,7 @@ function altSelectedDays() {
 
   const futureDate = new Date();
   futureDate.setDate(today.getDate() + daysToLookForward);
-  futureDate.setHours(23, 59, 59, 999); // End of the 7th day from now
+  futureDate.setHours(23, 59, 59, 999); // End of the last day in the range
   
   const selections = [];
   for (const row of data) {
@@ -1017,7 +1052,7 @@ function calculateTargetDate() {
   var dayOfWeek = today.getDay();
   var targetDate = new Date(today);
 
-  targetDate.setDate(today.getDate() + 7)  // Just does 7 days now.
+  targetDate.setDate(today.getDate() + CONFIG.reportRanges.preselect);
 
 /*
   if (dayOfWeek === 5) { // Friday
