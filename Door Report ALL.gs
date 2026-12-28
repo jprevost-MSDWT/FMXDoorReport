@@ -2,7 +2,7 @@
 Project Name: Door Report Full
 Project Version: 5.0
 Filename: Code.gs
-File Version: 5.11
+File Version: 5.13
 Chat link: N/A
 */
 // Description: A combined file of all .gs scripts for easy testing.
@@ -11,6 +11,8 @@ Chat link: N/A
 //Manual Changes: 5.09 -changed report pull to 10 days
 //5.10 -fixed year rollover (event dates keep their year), updated 10 day menu label
 //5.11 -stops on missing columns, day counts all come from CONFIG, sidebar run status
+//5.12 -Special Doors now prints on its own line at the bottom of Door Times
+//5.13 -Special Doors line no longer repeats the Unlock/Lock Time
 
 // =======================================================================================
 // --- BEGIN Inserted Code from Stage0 - Launcher.gs ---
@@ -55,13 +57,14 @@ const CONFIG = {
     lockTime6: ["Lock Time....."],
     unlockTimeSpecial: ["WCHS Football/Baseball Locker Room Doors Unlock Time"],
     lockTimeSpecial: ["WCHS Football/Baseball Locker Room Doors Lock Time"],
-    doorSet1: ['Clinic Doors', 'BV Doors', 'CR Doors', 'ECC Doors', 'EA Doors', 'EdCtr Doors', 'GC Doors', 'HA Doors', 'HP Doors', 'LO Doors', 'LP Doors', 'LA Doors', 'MO Doors', 'SH Doors', 'PO Doors', 'SB Doors', 'RP Doors', 'PR Doors', 'REN Doors', 'WCHS Doors', 'Special Doors'],
+    doorSet1: ['Clinic Doors', 'BV Doors', 'CR Doors', 'ECC Doors', 'EA Doors', 'EdCtr Doors', 'GC Doors', 'HA Doors', 'HP Doors', 'LO Doors', 'LP Doors', 'LA Doors', 'MO Doors', 'SH Doors', 'PO Doors', 'SB Doors', 'RP Doors', 'PR Doors', 'REN Doors', 'WCHS Doors'],
     doorSet2: ['EA Doors.', 'BV Doors.', 'CR Doors.', 'ECC Doors.', 'GC Doors.', 'HA Doors.', 'HP Doors.', 'LO Doors.', 'LA Doors.', 'LP Doors.', 'MO Doors.', 'PO Doors.', 'PR Doors.', 'REN Doors.', 'RP Doors.', 'SB Doors.', 'SH Door.', 'WCHS Doors.'],
     doorSet3: ['WCHS Doors..'],
     doorSet4: ['WCHS Doors...'],
     doorSet5: ['WCHS Doors....'],
     doorSet6: ['WCHS Doors.....'],
-    doorSetSpecial: ['WCHS Football/Baseball Locker Room Doors']
+    doorSetSpecial: ['WCHS Football/Baseball Locker Room Doors'],
+    doorSetLast: ['Special Doors'] // Prints last
   }
 };
 
@@ -449,6 +452,8 @@ function FMX_Doors_AutoImport_V8() {
   var doorColIndexes6 = getColumnIndexes(inputHeaders, CONFIG.columnNames.doorSet6);
   var doorColIndexes7 = getColumnIndexes(inputHeaders, CONFIG.columnNames.doorSetSpecial);
 
+  var doorColIndexesLast = getColumnIndexes(inputHeaders, CONFIG.columnNames.doorSetLast);
+
   var seenRows = {};
   var timeZone = ss.getSpreadsheetTimeZone();
 
@@ -515,7 +520,11 @@ function FMX_Doors_AutoImport_V8() {
     var doors1 = combineDoorValues(row, CONFIG.columnNames.doorSet1, doorColIndexes1);
     var unlockTime1 = formatTimeValue(row[unlockTimeCol], timeZone);
     var lockTime1 = formatTimeValue(row[lockTimeCol], timeZone);
-    var combinedTimes1 = formatDoorTimes(doors1, unlockTime1, lockTime1);
+    var doorsLast = combineDoorValues(row, CONFIG.columnNames.doorSetLast, doorColIndexesLast);
+    // If Special Doors is the only entry, skip set 1 so its times don't print twice
+    var combinedTimes1 = (doorsLast && !doors1) ? "" : formatDoorTimes(doors1, unlockTime1, lockTime1);
+    // Times print with set 1; they go here only when set 1 has no other doors
+    var combinedTimesLast = (doorsLast && !doors1) ? formatDoorTimes(doorsLast, unlockTime1, lockTime1) : doorsLast;
 
     var doors2 = combineDoorValues(row, CONFIG.columnNames.doorSet2, doorColIndexes2);
     var unlockTime2 = formatTimeValue(row[unlockTimeDotCol], timeZone);
@@ -555,7 +564,8 @@ function FMX_Doors_AutoImport_V8() {
       combinedTimes4,
       combinedTimes5,
       combinedTimes6,
-      combinedTimes7
+      combinedTimes7,
+      combinedTimesLast
     ];
     var finalDoorTimes = doorTimesArray.filter(function(value) {
       return value && value.toString().trim() !== '';
