@@ -2,7 +2,7 @@
 Project Name: Door Report Full
 Project Version: 5.0
 Filename: Sidebar.html
-File Version: 1.04
+File Version: 1.05
 Chat link: N/A
 -->
 <!DOCTYPE html>
@@ -96,6 +96,18 @@ Chat link: N/A
         background-color: #a8c4f7;
         color: #000000; /* Keep text black on hover */
       }
+      .action-button:disabled {
+        opacity: 0.5;
+        cursor: wait;
+      }
+      #status {
+        margin-top: 10px;
+        font-size: 0.85em;
+        white-space: pre-wrap;
+      }
+      #status.error {
+        color: #c5221f;
+      }
       /* Style for the instructional text */
       .instructions {
         display: none; /* Hide instructions by default */
@@ -117,24 +129,25 @@ Chat link: N/A
       </div>
 
       <div id="MainActions" class="tabcontent">
-        <button class="action-button" onclick="google.script.run.FullProcess()">Run Full Report</button>
-        <button class="action-button" onclick="google.script.run.ReSortPrint()">ReSort Printsheet</button>
+        <button class="action-button" onclick="runAction(this, 'FullProcess')">Run Full Report</button>
+        <button class="action-button" onclick="runAction(this, 'ReSortPrint')">ReSort Printsheet</button>
         
-        <button class="action-button green-button" onclick="google.script.run.Stage3()">Re-Run Print Sheet</button>
-        <button class="action-button" onclick="google.script.run.ResortStage2()">Resort Report Prep Sheet</button>
+        <button class="action-button green-button" onclick="runAction(this, 'Stage3')">Re-Run Print Sheet</button>
+        <button class="action-button" onclick="runAction(this, 'ResortStage2')">Resort Report Prep Sheet</button>
       </div>
 
       <div id="ManualSteps" class="tabcontent">
-        <button class="action-button" onclick="google.script.run.ImportStandard()">Import Standard (10 days)</button>
-        <button class="action-button" onclick="google.script.run.ImportAlt()">Import Alt (14 days)</button>
-        <button class="action-button" onclick="google.script.run.showImportDialog()">Import Box</button>
-        <button class="action-button" onclick="google.script.run.ReImport()">Import & Proccess</button>
-        <button class="action-button" onclick="google.script.run.ReProcess()">Reprocess</button>
-        <button class="action-button" onclick="google.script.run.altSelectedDays()">Select Next 7 Days</button>
-        <button class="action-button" onclick="google.script.run.Stage1()">Run Stage 1</button>
-        <button class="action-button" onclick="google.script.run.Stage2()">Run Stage 2</button>
-        <button class="action-button" onclick="google.script.run.Stage3()">Run Stage 3</button>
+        <button class="action-button" onclick="runAction(this, 'ImportStandard')">Import Standard (<?= ranges.standard ?> days)</button>
+        <button class="action-button" onclick="runAction(this, 'ImportAlt')">Import Alt (<?= ranges.alt ?> days)</button>
+        <button class="action-button" onclick="runAction(this, 'showImportDialog')">Import Box</button>
+        <button class="action-button" onclick="runAction(this, 'ReImport')">Import & Proccess</button>
+        <button class="action-button" onclick="runAction(this, 'ReProcess')">Reprocess</button>
+        <button class="action-button" onclick="runAction(this, 'altSelectedDays')">Select Next <?= ranges.altSelected ?> Days</button>
+        <button class="action-button" onclick="runAction(this, 'Stage1')">Run Stage 1</button>
+        <button class="action-button" onclick="runAction(this, 'Stage2')">Run Stage 2</button>
+        <button class="action-button" onclick="runAction(this, 'Stage3')">Run Stage 3</button>
       </div>
+      <div id="status"></div>
     </div>
 
     <div id="mainInstructions" class="instructions">
@@ -149,11 +162,47 @@ Chat link: N/A
 
     <div id="manualInstructions" class="instructions">
        <p>To include events without doors use "Report Prep" to select additional events.</p>
-       <p>To do more than 10 days use "Import Alt"<br>
+       <p>To do more than <?= ranges.standard ?> days use "Import Alt"<br>
           Then use the "Report Prep" to select additional days.</p>
     </div>
     
     <script>
+      /**
+       * Disables the action buttons and shows or hides status text.
+       * @param {boolean} busy Whether an action is running.
+       * @param {string} message Status text to show.
+       * @param {boolean} isError Whether to style the text as an error.
+       * @return {void}
+       */
+      function setStatus(busy, message, isError) {
+        document.querySelectorAll('.action-button').forEach(function(b) {
+          b.disabled = busy;
+        });
+        var status = document.getElementById('status');
+        status.textContent = message;
+        status.className = isError ? 'error' : '';
+      }
+
+      /**
+       * Runs a server function and reports the result in the sidebar.
+       * @param {HTMLButtonElement} button The button that was clicked.
+       * @param {string} functionName Server function to call.
+       * @return {void}
+       */
+      function runAction(button, functionName) {
+        var label = button.textContent.trim();
+        setStatus(true, 'Running: ' + label + '...', false);
+        google.script.run
+          .withSuccessHandler(function(result) {
+            var failed = result === false;
+            setStatus(false, failed ? label + ' did not finish.' : '', failed);
+          })
+          .withFailureHandler(function(error) {
+            setStatus(false, label + ' failed: ' + error.message, true);
+          })
+          [functionName]();
+      }
+
       function openTab(evt, tabName) {
         var i, tabcontent, tablinks, instructions;
         
